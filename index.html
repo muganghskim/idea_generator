@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Instant Idea Board</title>
+<style>
+body{font-family:Inter,Arial;margin:0;background:#0b1220;color:#e6eef6}
+.wrap{padding:12px}
+.board{position:relative;height:420px;border-radius:10px;background:linear-gradient(180deg,#071026,#0b1220);overflow:hidden}
+.card{position:absolute;padding:8px;border-radius:8px;background:#0f1724;border:1px solid rgba(255,255,255,0.04);cursor:move;min-width:120px}
+.controls{display:flex;gap:8px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="controls"><input id="idea"><button id="add">Add</button><button id="shuffle">Shuffle</button></div>
+<div class="board" id="board"></div></div>
+<script>
+const KEY='idea-board-v1';const board=document.getElementById('board');let cards=JSON.parse(localStorage.getItem(KEY)||'[]');function placeCard(c){const el=document.createElement('div');el.className='card';el.textContent=c.text;el.style.left=c.x+'px';el.style.top=c.y+'px';el.addEventListener('mousedown',startDrag);board.appendChild(el);el.dataset.id=c.id}
+function render(){board.innerHTML='';cards.forEach(placeCard)}
+function randPos(){return {x:Math.random()*(board.clientWidth-140),y:Math.random()*(board.clientHeight-60)}}
+document.getElementById('add').addEventListener('click',()=>{const t=document.getElementById('idea').value.trim();if(!t) return;const p=randPos();const id=Date.now();cards.push({id,text:t,x:p.x,y:p.y});localStorage.setItem(KEY,JSON.stringify(cards));document.getElementById('idea').value='';render();});
+document.getElementById('shuffle').addEventListener('click',()=>{cards=cards.map(c=>({...c,...randPos()}));localStorage.setItem(KEY,JSON.stringify(cards));render();});
+let dragEl=null,offset={x:0,y:0};function startDrag(e){dragEl=e.target;offset.x=e.clientX-dragEl.offsetLeft;offset.y=e.clientY-dragEl.offsetTop;document.addEventListener('mousemove',onMove);document.addEventListener('mouseup',endDrag)}
+function onMove(e){if(!dragEl) return;dragEl.style.left=(e.clientX-offset.x)+'px';dragEl.style.top=(e.clientY-offset.y)+'px'}
+function endDrag(e){if(!dragEl) return;const id=+dragEl.dataset.id;const c=cards.find(x=>x.id===id);c.x=dragEl.offsetLeft;c.y=dragEl.offsetTop;localStorage.setItem(KEY,JSON.stringify(cards));document.removeEventListener('mousemove',onMove);document.removeEventListener('mouseup',endDrag);dragEl=null}
+render();
+</script>
+</body>
+</html>
